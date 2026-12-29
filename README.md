@@ -28,6 +28,8 @@ strategies = {"Small": single("qwen-0.5b"), "Large": single("qwen-3b")}
 run("Which day follows Thursday? Give one word.", "Friday", strategies, score)
 ```
 
-## Example
+## Examples
 
 The [Hebrew invoice experiment](experiments/invoice/README.md) compares five strategies on the same PDF. Follow the setup instructions to run it locally, see how the scorer checks 28 fields, and compare accuracy with token usage and CPU time.
+
+The [Hebrew date experiment](experiments/hebrew_date/README.md) asks the same strategies to write a Python function and scores it against eight test cases in Docker.

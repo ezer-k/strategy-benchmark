@@ -1,0 +1,15 @@
+Write a Python function hebrew_date(day=None, after_sunset=False) that returns
+today's Hebrew date. Use datetime.date.today() when day is None, otherwise use
+the supplied datetime.date. After sunset the Hebrew date advances by one day.
+The caller already knows whether sunset has passed.
+
+Return a tuple (year, month, day) with an integer Hebrew year, a Hebrew month
+name in Hebrew letters (as returned by month_name(hebrew=True)), and an integer
+day of the month. Handle leap months and year boundaries.
+
+Available library example (pyluach 2.2.0):
+from pyluach import dates
+h = dates.HebrewDate.from_pydate(some_python_date)
+name = h.month_name(hebrew=True)
+Use h.year and h.day for the numbers.
+Return only executable Python source including imports, without examples.
