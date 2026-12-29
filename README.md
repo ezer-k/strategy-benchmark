@@ -63,7 +63,7 @@ Mixed-MoA and Self-MoA both use two parallel layers with three proposals and the
 
 ## Read the results
 
-See [the first live pilot](examples/first-live-pilot.md) for a measured example.
+See [the first live pilot](examples/first-live-pilot.md) and [the layered MoA experiment](examples/layered-moa-pilot.md) for measured examples.
 
 Each run directory contains:
 

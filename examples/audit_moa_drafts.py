@@ -13,6 +13,7 @@ from grid_metering.db import connect
 from strategy_benchmark.cli import resolve
 from strategy_benchmark.runner import file_digest, fingerprint, read_tasks
 from strategy_benchmark.scoring import BUILTINS, parse_answer
+from strategy_benchmark.strategies import majority
 
 
 def main():
@@ -48,24 +49,26 @@ def main():
         task, expected = tasks[row["task"]]
         drafts = [events[a["event_id"]] for a in row["attempts"]
                   if not events[a["event_id"]]["data"]["has_system_prompt"]]
-        correct_sets = []
-        for event in drafts:
-            value = parse_answer(event["data"].get("answer"), task.format)
-            result = scorer(task, expected, value).details
-            if "correct" not in result or "expected_fields" not in result:
-                parser.error("Draft audit requires a field scorer")
-            correct_sets.append(set(result["correct"]))
-        if correct_sets:
-            total = result["expected_fields"]
-            any_correct = len(set.union(*correct_sets)) / total
-            best_draft = max(map(len, correct_sets)) / total
-            summary[row["strategy"]].append((best_draft, any_correct))
-            print(f"{row['task']}\t{row['strategy']}\tbest draft {best_draft:.1%}\t"
-                  f"any draft correct {any_correct:.1%}")
+        if not drafts:
+            continue
+        values = [parse_answer(event["data"].get("answer"), task.format) for event in drafts]
+        scores = [scorer(task, expected, value).details for value in values]
+        if "correct" not in scores[0] or "expected_fields" not in scores[0]:
+            parser.error("Draft audit requires a field scorer")
+        correct_sets = [set(score["correct"]) for score in scores]
+        total = scores[0]["expected_fields"]
+        any_correct = len(set.union(*correct_sets)) / total
+        best_draft = max(map(len, correct_sets)) / total
+        requested = len(row["settings"]["models"])
+        voted = majority(values + [None] * (requested - len(values)))
+        vote_score = scorer(task, expected, voted.value).fraction
+        summary[row["strategy"]].append((best_draft, any_correct, vote_score))
+        print(f"{row['task']}\t{row['strategy']}\tbest draft {best_draft:.1%}\t"
+              f"any draft correct {any_correct:.1%}\tvote score {vote_score:.1%}")
     for name, observations in summary.items():
-        best, oracle = map(statistics.mean, zip(*observations))
+        best, oracle, vote_score = map(statistics.mean, zip(*observations))
         print(f"{name}\tmean best draft {best:.1%}\tmean any draft correct {oracle:.1%}\t"
-              f"complementary fields {(oracle-best)*100:.1f} pp")
+              f"complementary fields {(oracle-best)*100:.1f} pp\tmean vote score {vote_score:.1%}")
 
 
 if __name__ == "__main__":
