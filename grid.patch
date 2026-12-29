@@ -1,0 +1,28 @@
+diff --git a/src/grid_metering/executors.py b/src/grid_metering/executors.py
+index dc14ff0..590ec55 100644
+--- a/src/grid_metering/executors.py
++++ b/src/grid_metering/executors.py
+@@ -45,7 +45,7 @@ class ModelExecutor:
+         self.store, self.port, self.threads = store, port, threads
+ 
+     def query(self, customer_id, prompt, max_tokens=64, *, model=None,
+-              context_size=4096, temperature=0.0, seed=None, system_prompt=None):
++              context_size=4096, temperature=0.0, seed=None, system_prompt=None, json_output=False):
+         if not 0 < max_tokens < context_size:
+             raise ValueError("max_tokens must be positive and smaller than context_size")
+         if not math.isfinite(temperature) or temperature < 0:
+@@ -92,11 +92,13 @@ class ModelExecutor:
+                 messages.insert(0, {"role": "system", "content": system_prompt})
+             body = {"messages": messages,
+                     "max_tokens": max_tokens, "temperature": temperature}
++            if json_output:
++                body["response_format"] = {"type": "json_object"}
+             if seed is not None:
+                 body["seed"] = seed
+             req = urllib.request.Request(url + "/v1/chat/completions", json.dumps(body).encode(),
+                                          {"Content-Type": "application/json"})
+-            with urllib.request.urlopen(req, timeout=300) as response:
++            with urllib.request.urlopen(req, timeout=1800) as response:
+                 payload = json.load(response)
+             choice = payload["choices"][0]
+             data["answer"] = choice["message"]["content"]

@@ -1,0 +1,36 @@
+{
+  "supplier_name": "א.כהן ושות'",
+  "supplier_id": "000000001",
+  "supplier_phone": "03-0000001",
+  "supplier_fax": "03-0000002",
+  "customer_name": "נועה לוי",
+  "customer_id": "7000001",
+  "customer_phone": "0500000000",
+  "invoice_number": "02/084115",
+  "invoice_date": "2026-12-20",
+  "invoice_time": "15:28",
+  "order_number": "21825087",
+  "items": [
+    {
+      "item_code": "0",
+      "description": "מיכל חלב דלונגי DLSC015",
+      "quantity": 1,
+      "unit_price": 222,
+      "line_total": 222
+    },
+    {
+      "item_code": "9999",
+      "description": "משלוח לנקודות חלוקה Cargo Box (בין 3-10 ימי עסקים)",
+      "quantity": 1,
+      "unit_price": 17,
+      "line_total": 17
+    }
+  ],
+  "currency": "ILS",
+  "subtotal": 202.54,
+  "vat_rate": 18,
+  "vat_amount": 36.46,
+  "total": 239,
+  "payment_method": "PAYPAL",
+  "payment_date": "2026-12-20"
+}

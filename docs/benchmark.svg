@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="452" viewBox="0 0 800 452" font-family="Arial, sans-serif" text-anchor="middle" fill="#243247">
+<title>One invoice, five ways to answer</title>
+<defs>
+  <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+    <path d="M0 0 L7 3.5 L0 7 Z" fill="#64748b"/>
+  </marker>
+</defs>
+<rect width="800" height="452" rx="12" fill="white"/>
+<rect x="16" y="14" width="768" height="111" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+<text x="400" y="41" font-size="18" font-weight="bold">Invoice experiment</text>
+<rect x="36" y="54" width="196" height="56" rx="8" fill="#e3eef8" stroke="#336791"/>
+<text x="134" y="77" font-size="15" font-weight="bold">Hebrew PDF</text>
+<text x="134" y="96" font-size="13" font-weight="normal">Extract text once</text>
+<rect x="302" y="54" width="196" height="56" rx="8" fill="#e3eef8" stroke="#336791"/>
+<text x="400" y="77" font-size="15" font-weight="bold">One prompt</text>
+<text x="400" y="96" font-size="13" font-weight="normal">Same for every strategy</text>
+<rect x="568" y="54" width="196" height="56" rx="8" fill="#fff2db" stroke="#d97706"/>
+<text x="666" y="77" font-size="15" font-weight="bold">Answer key</text>
+<text x="666" y="96" font-size="13" font-weight="normal">28 expected fields</text>
+<path d="M232 82 H300" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<rect x="16" y="151" width="768" height="181" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+<text x="400" y="174" font-size="18" font-weight="bold">Benchmark framework</text>
+<rect x="36" y="191" width="177" height="56" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+<text x="124" y="214" font-size="15" font-weight="bold">Single model × 3</text>
+<text x="124" y="233" font-size="13" font-weight="normal">One call per model</text>
+<rect x="252" y="191" width="242" height="56" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+<text x="373" y="214" font-size="15" font-weight="bold">Mixed-MoA</text>
+<text x="373" y="233" font-size="13" font-weight="normal">Three different models</text>
+<rect x="538" y="191" width="226" height="56" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+<text x="651" y="214" font-size="15" font-weight="bold">Self-MoA</text>
+<text x="651" y="233" font-size="13" font-weight="normal">Three samples of Qwen 3B</text>
+<text x="515" y="271" font-size="14" font-weight="bold">Each MoA runs 3 drafts → 3 revisions → 1 final answer</text>
+<rect x="36" y="286" width="728" height="32" rx="8" fill="#e3eef8" stroke="#336791"/>
+<text x="400" y="307" font-size="14" font-weight="bold">Grid meters all 17 calls in PostgreSQL</text>
+<path d="M400 110 V137 H124 V189" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M400 137 H651 V189" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M277 137 V189" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<rect x="36" y="378" width="338" height="56" rx="8" fill="#e3eef8" stroke="#336791"/>
+<text x="205" y="401" font-size="15" font-weight="bold">Comparison report</text>
+<text x="205" y="420" font-size="13" font-weight="normal">Fields correct · elapsed time · tokens · CPU</text>
+<rect x="455" y="378" width="309" height="56" rx="8" fill="#fff2db" stroke="#d97706"/>
+<text x="609" y="401" font-size="15" font-weight="bold">Invoice scorer</text>
+<text x="609" y="420" font-size="13" font-weight="normal">Check each final answer against the key</text>
+<path d="M666 110 V124 H791 V406 H766" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M609 332 V376" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M205 332 V376" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<path d="M455 406 H376" stroke="#64748b" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
+<text x="667" y="358" font-size="13" font-weight="normal">5 answers</text>
+<text x="130" y="358" font-size="13" font-weight="normal">Usage per strategy</text>
+</svg>

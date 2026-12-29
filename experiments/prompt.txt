@@ -1,0 +1,38 @@
+Extract the structured data from the following Hebrew invoice.
+
+Return a single JSON object with these fields:
+
+supplier_name
+supplier_id
+supplier_phone
+supplier_fax
+customer_name
+customer_id
+customer_phone
+invoice_number
+invoice_date
+invoice_time
+order_number
+items
+currency
+subtotal
+vat_rate
+vat_amount
+total
+payment_method
+payment_date
+
+Each element of items must contain:
+item_code, description, quantity, unit_price, line_total.
+
+Rules:
+- Preserve the original language of names and descriptions.
+- Preserve identifiers and phone numbers as strings, including leading zeros.
+- Format dates as YYYY-MM-DD and times as HH:MM.
+- Return monetary amounts as numbers without currency symbols.
+- Return the currency as a three-letter ISO 4217 code.
+- Return VAT rate as a percentage number.
+- Subtotal is the amount before VAT.
+- Preserve the original order of items.
+- Use null for missing information.
+- Return only valid JSON, without explanations or markdown.

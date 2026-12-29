@@ -1,110 +1,78 @@
+import csv
+import io
+import json
 import unittest
-from pathlib import Path
+from contextlib import nullcontext, redirect_stdout
+from unittest.mock import Mock, patch
 
-from strategy_benchmark.contracts import Task
-from strategy_benchmark.runner import read_tasks, summarize
-from strategy_benchmark.scoring import invoice, nested_fields, parse_answer
-from strategy_benchmark.strategies import aggregate, layered_moa, majority, suggest, vote
-
-
-class FakeRuntime:
-    def __init__(self, responses):
-        self.responses = iter(responses)
-        self.calls = []
-
-    def infer(self, model, prompt, **options):
-        self.calls.append((model, prompt, options))
-        return next(self.responses)
+from experiments import invoice
+from strategy_benchmark.metering import Inference
+from strategy_benchmark.strategies import layered_moa
 
 
-class StrategyTests(unittest.TestCase):
-    task = Task("demo", "Extract JSON.", "json")
+class BenchmarkTests(unittest.TestCase):
+    def test_invoice(self):
+        expected = json.loads((invoice.HERE / "expected.json").read_text())
+        self.assertEqual(invoice.score(json.dumps(expected), expected), 28)
+        missing = expected.copy()
+        del missing["total"]
+        self.assertEqual(invoice.score(json.dumps(missing), expected), 27)
+        self.assertEqual(invoice.score("not JSON", expected), 0)
 
-    def test_invalid_and_duplicate_json(self):
-        for value in ['{"a":NaN}', '{"a":1e999}', '{"a":1,"a":2}', "[1]", "oops"]:
-            self.assertIsNone(parse_answer(value, "json"))
-        self.assertEqual(parse_answer('```json\n{"a":1}\n```', "json"), {"a": 1})
+    def test_partial_and_typed_fields(self):
+        expected = {"supplier_id": "001", "total": 239, "items": [{"quantity": 1}]}
+        partial = '{"supplier_id":1,"total":"239.00","items":[{"quantity":1}, {"quantity":'
+        self.assertEqual(invoice.score(partial, expected), 2)
+        self.assertEqual(invoice.score('{"total":239,"total":0}', expected), 0)
+        self.assertEqual(invoice.score('{"items":[{"quantity":true}]}', expected), 0)
 
-    def test_majority_is_over_requested_samples_at_leaf_level(self):
-        a = {"items": [{"sku": "a", "quantity": 1}, {"sku": "b", "quantity": 3}]}
-        b = {"items": [{"sku": "a", "quantity": 2}, {"sku": "b", "quantity": 3}]}
-        result = majority([a, b, None])
-        self.assertEqual(result.value, {"items": [{"sku": "a"}, {"sku": "b", "quantity": 3}]})
-        self.assertEqual(result.diagnostics["invalid_samples"], 1)
-        self.assertEqual(majority([a, None]).value, {})
+    def test_pdf_prompt(self):
+        text = invoice.prompt()
+        self.assertIn("נועה לוי", text)
+        self.assertIn("DLSC015", text)
+        self.assertIn("שקל חדש", text)
+        self.assertNotIn("2026-12-20", text)
 
-    def test_aggregate_keeps_partial_candidates_and_metered_calls(self):
-        rt = FakeRuntime(['{"a":1}', 'a is likely 2', '{"a":1}'])
-        result = aggregate(self.task, rt, {"models": ["a", "b"], "aggregator": "c"})
-        self.assertEqual(result.value, {"a": 1})
-        self.assertEqual(result.diagnostics["invalid_proposals"], 1)
-        self.assertEqual([call[0] for call in rt.calls], ["a", "b", "c"])
-        self.assertIn("a is likely 2", rt.calls[-1][1])
+    def test_each_round_sees_only_previous_drafts(self):
+        calls = {}
 
-    def test_layered_moa_uses_an_unchanged_user_prompt_and_previous_layer_only(self):
-        class LayerRuntime:
-            def __init__(self):
-                self.calls = {}
+        def infer(model, prompt, *, system_prompt=None, seed=42, **kwargs):
+            calls[seed] = (prompt, system_prompt)
+            return f"response-{seed}"
 
-            def infer(self, model, prompt, **kwargs):
-                self.calls[kwargs["seed"]] = (model, prompt, kwargs)
-                return '{"answer": "' + str(kwargs["seed"]) + '"}'
+        self.assertEqual(layered_moa(["a", "b"], "b")("question", infer), "response-42")
+        self.assertEqual(calls[43], ("question", None))
+        self.assertEqual(calls[44], calls[43])
+        self.assertEqual(calls[45], calls[46])
+        for seed, previous in [(45, (43, 44)), (42, (45, 46))]:
+            prompt, references = calls[seed]
+            self.assertEqual(prompt, "question")
+            for draft in previous:
+                self.assertIn(f"response-{draft}", references)
+        self.assertNotIn("response-43", calls[42][1])
 
-        rt = LayerRuntime()
-        result = layered_moa(self.task, rt, {
-            "models": ["low", "high"], "aggregator": "high", "seed": 42, "layers": 3})
-        self.assertEqual(result.value, {"answer": "42"})
-        self.assertEqual(len(rt.calls), 5)
-        self.assertTrue(all(call[1] == self.task.prompt for call in rt.calls.values()))
-        self.assertIsNone(rt.calls[43][2]["system_prompt"])
-        self.assertIsNone(rt.calls[44][2]["system_prompt"])
-        for seed in (45, 46):
-            prompt = rt.calls[seed][2]["system_prompt"]
-            self.assertIn('Draft 1:\n{"answer": "43"}', prompt)
-            self.assertIn('Draft 2:\n{"answer": "44"}', prompt)
-        final = rt.calls[42][2]["system_prompt"]
-        self.assertIn('{"answer": "45"}', final)
-        self.assertIn('{"answer": "46"}', final)
-        self.assertNotIn('{"answer": "43"}', final)
-        self.assertEqual(rt.calls[42][2]["temperature"], 0)
+    def test_report_with_fake_grid(self):
+        executor = Mock()
+        executor.query.side_effect = [
+            dict(id=str(i), type="inference.completed", metrics=dict(total_tokens=10, cpu_seconds=2),
+                 data=dict(answer='{"total":239}', finish_reason="stop")) for i in range(17)]
+        output = io.StringIO()
+        with patch("strategy_benchmark.runner.ledger", return_value=nullcontext((executor, "demo"))):
+            with redirect_stdout(output):
+                invoice.run("question", {"total": 239}, invoice.STRATEGIES, invoice.score,
+                            json_output=True)
+        rows = list(csv.DictReader(io.StringIO(output.getvalue())))
+        self.assertEqual([r["calls"] for r in rows], ["1", "1", "1", "7", "7"])
+        self.assertEqual([r["score"] for r in rows], ["1"] * 5)
+        self.assertEqual((rows[3]["tokens"], rows[3]["cpu_seconds"]), ("70", "14"))
+        self.assertEqual(len({i for r in rows for i in r["event_ids"].split()}), 17)
+        for call in executor.query.call_args_list:
+            self.assertTrue(call.kwargs["json_output"])
+            self.assertEqual(call.kwargs["max_tokens"], 768)
+            self.assertEqual(call.args[1], "question")
 
-    def test_failed_layer_does_not_call_final_aggregator(self):
-        rt = FakeRuntime([None, None])
-        result = layered_moa(self.task, rt, {
-            "models": ["a", "b"], "aggregator": "c", "parallelism": 1})
-        self.assertIsNone(result.value)
-        self.assertEqual([c[0] for c in rt.calls], ["a", "b"])
-
-    def test_vote_varies_seeds(self):
-        rt = FakeRuntime(['{"a":1}', '{"a":1}', '{"a":2}'])
-        self.assertEqual(vote(self.task, rt, {"model": "a", "seed": 7}).value, {"a": 1})
-        self.assertEqual([call[2]["seed"] for call in rt.calls], [7, 8, 9])
-
-    def test_scoring_counts_extra_leaves_and_keeps_identifier_types(self):
-        expected = {"id": "007", "total_ils": 1020, "items": [{"n": 1}], "issue_date": "2026-12-14"}
-        actual = {"id": 7, "total_ils": "₪1,020", "items": [{"n": 1}, {"n": 2}],
-                  "issue_date": "14/12/2026"}
-        self.assertEqual((invoice(self.task, expected, actual).correct,
-                          invoice(self.task, expected, actual).total), (3, 5))
-        self.assertEqual(nested_fields(self.task, expected, None).correct, 0)
-
-    def test_suggest_depends_on_format_and_keeps_aggregator_baseline(self):
-        names = ["small", "medium", "strong"]
-        plan = suggest(names, "json")
-        self.assertIn("single:strong", [row["name"] for row in plan])
-        self.assertIn("mixed_vote", [row["strategy"] for row in plan])
-        self.assertNotIn("vote", [row["strategy"] for row in suggest(names, "text")])
-
-    def test_handoff_task_has_37_scored_fields(self):
-        root = Path(__file__).resolve().parents[1]
-        task, expected = read_tasks(root / "examples" / "invoices.json")[0]
-        self.assertEqual(invoice(task, expected, expected).total, 37)
-        self.assertFalse(hasattr(task, "expected"))
-
-    def test_summary_marks_incomplete_tokens(self):
-        resources = {"failed_attempts": 1, "inference_without_token_usage": 1,
-                     "tokens": 30, "cpu_seconds": 1., "startup_seconds": .5, "energy_wh_modeled": .01}
-        row = {"strategy": "s", "score": {"fraction": .5}, "error": None, "answer": None, "attempts": [],
-               "resources": resources, "wall_seconds": 1.}
-        self.assertIsNone(summarize([row])[0]["mean_tokens"])
-        self.assertEqual(summarize([row])[0]["failed_attempts"], 1)
+    def test_execution_failure_is_not_a_wrong_answer(self):
+        executor = Mock()
+        executor.query.return_value = dict(id="x", type="inference.failed", data=dict(error="offline"))
+        with self.assertRaisesRegex(RuntimeError, "offline"):
+            Inference(executor, "demo")("model", "question")
