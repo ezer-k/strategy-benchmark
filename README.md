@@ -21,7 +21,7 @@ From the root of this repository:
 
 ```sh
 git clone https://github.com/ezer-k/grid-cloud-metering-prototype.git .metering
-git -C .metering checkout 151e3ff289dade2a8abc3b7e54e3ca3a366c32c8
+git -C .metering checkout 98bf0503393866074fd50c0ba08ae7fdf8018d06
 python3.14 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e .metering -e .
@@ -33,7 +33,7 @@ strategy-benchmark run --tasks examples/invoices.json \
   --strategies examples/strategies.json --scorer invoice-fields-v1
 ```
 
-The pinned Grid metering revision is in [PR #1](https://github.com/ezer-k/grid-cloud-metering-prototype/pull/1). The sample has five synthetic invoices, including the 37-field Hebrew invoice from the handoff. For repeated sampling across the same tasks, add `--repetitions 3`. Model calls currently run serially. Each call starts and stops a local server, and the report includes that time.
+The pinned Grid metering revision is in [PR #1](https://github.com/ezer-k/grid-cloud-metering-prototype/pull/1). The sample has five synthetic invoices, including the 37-field Hebrew invoice from the handoff. For repeated sampling across the same tasks, add `--repetitions 3`. The sample strategies call models serially. The layered MoA example runs the proposers in each layer concurrently. Each call starts and stops a local server, and the report includes that time.
 
 ## Use another task, strategy or scorer
 
@@ -47,6 +47,19 @@ strategy-benchmark run --tasks examples/text.json --scorer exact
 Omit `--strategies` to run a suggested plan. Built-in strategies include `single`, `vote`, `mixed_vote` and `aggregate`. A JSON plan can override the models, seeds, temperature, and token limits. Supply additional model aliases with `--models`. The metering repository also supports downloading `qwen-3b`.
 
 The [Python contracts](src/strategy_benchmark/contracts.py) accept an importable `module:callable` for either a strategy or a scorer. A strategy sees the task prompt and metadata, and can spend metered model and trusted function calls through its runtime. The independent scorer receives the expected answer. Built-in scorers cover exact matches, nested JSON fields and versioned invoice normalization. Voting requires a strict majority across all requested samples per field. Missing fields, invalid samples and ties can leave a field unanswered. Extra fields reduce the extraction score.
+
+## Run layered MoA
+
+Download all three models in the metering checkout, then run the same invoice suite with the layered plan:
+
+```sh
+bash .metering/scripts/download.sh qwen-0.5b smollm2-1.7b qwen-3b
+strategy-benchmark run --tasks examples/invoices.json \
+  --strategies examples/moa-strategies.json --scorer invoice-fields-v1 \
+  --context-size 8192 --threads 2
+```
+
+Mixed-MoA and Self-MoA both use two parallel layers with three proposals and the same final Qwen 3B model. Each layer gets the original prompt and the previous layer's raw answers. The control makes just one Qwen 3B call with the same final sampling parameters. Set `parallelism` to 1 in the plan if the host cannot keep three model processes in memory.
 
 ## Read the results
 

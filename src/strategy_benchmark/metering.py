@@ -1,5 +1,6 @@
 """Use the existing ledger and executors for every model and function attempt."""
 import os
+from threading import Lock
 
 from psycopg import sql
 
@@ -15,11 +16,13 @@ class RunStore:
         self.store = store
         self.run_id = run_id
         self.event_ids = []
+        self.lock = Lock()
 
     def append(self, kind, **kwargs):
         kwargs["metadata"] = (kwargs.get("metadata") or {}) | {"benchmark_run_id": self.run_id}
         event = self.store.append(kind, **kwargs)
-        self.event_ids.append(event["id"])
+        with self.lock:
+            self.event_ids.append(event["id"])
         return event
 
 
@@ -31,11 +34,13 @@ class RunRuntime:
         self.function_executor = FunctionExecutor(self.tracked)
         self.attempts = []
 
-    def infer(self, model, prompt, *, temperature=0, seed=None, max_tokens=512):
+    def infer(self, model, prompt, *, temperature=0, seed=None, max_tokens=512,
+              system_prompt=None):
         event = self.model_executor.query(
             self.customer, prompt, model=model, temperature=temperature, seed=seed,
-            max_tokens=max_tokens, context_size=self.context_size)
-        self.attempts.append({"event_id": event["id"], "type": event["type"], "model": model,
+            max_tokens=max_tokens, context_size=self.context_size, system_prompt=system_prompt)
+        with self.tracked.lock:
+            self.attempts.append({"event_id": event["id"], "type": event["type"], "model": model,
                               "seed": seed, "temperature": temperature,
                               "finish_reason": event["data"].get("finish_reason"),
                               "error": event["data"].get("error")})

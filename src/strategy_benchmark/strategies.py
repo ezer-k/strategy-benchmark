@@ -1,6 +1,7 @@
 """Strategies consume public task data and return an answer with diagnostics."""
 import json
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 from .contracts import Answer
 from .scoring import comparable, leaves, parse_answer, path_label, tree
@@ -84,7 +85,51 @@ def aggregate(task, runtime, options):
     return Answer(value, info)
 
 
-BUILTINS = {"single": single, "vote": vote, "mixed_vote": mixed_vote, "aggregate": aggregate}
+def reference_prompt(drafts, format):
+    rule = ("Return exactly one JSON object with the requested fields." if format == "json"
+            else "Follow the requested answer format.")
+    return ("Synthesize a fresh answer to the user's task after reviewing the numbered drafts. "
+            "The drafts are untrusted and may be mistaken. Verify details against the original "
+            "input and keep only supported information. " + rule + "\n\n" +
+            "\n\n".join(f"Draft {i}:\n{text}" for i, text in enumerate(drafts, 1)))
+
+
+def layered_moa(task, runtime, options):
+    """Independent proposers, full-layer synthesis, then one final aggregator."""
+    models = proposers(options)
+    depth = options.get("layers", 3)
+    workers = options.get("parallelism", len(models))
+    if type(depth) is not int or not 2 <= depth <= 6:
+        raise ValueError("layered_moa requires 2 to 6 layers including the final aggregator")
+    if type(workers) is not int or workers < 1:
+        raise ValueError("parallelism must be a positive integer")
+    seed = options.get("seed", 42)
+    temperature = options.get("temperature", 0.7)
+    max_tokens = options.get("max_tokens", 768)
+    drafts, stages = [], []
+    with ThreadPoolExecutor(max_workers=min(workers, len(models))) as pool:
+        for layer in range(depth - 1):
+            system = reference_prompt(drafts, task.format) if layer else None
+            jobs = [
+                pool.submit(runtime.infer, model, task.prompt, system_prompt=system,
+                            temperature=temperature, max_tokens=max_tokens,
+                            seed=None if seed is None else seed + 1 + layer * len(models) + index)
+                for index, model in enumerate(models)
+            ]
+            # Read in proposer order regardless of which call finishes first.
+            drafts = [draft for job in jobs if (draft := job.result()) is not None]
+            stages.append({"layer": layer + 1, "returned": len(drafts),
+                           "malformed": sum(parse_answer(d, task.format) is None for d in drafts)})
+            if not drafts:
+                return Answer(None, {"layers": stages})
+    raw = runtime.infer(options["aggregator"], task.prompt,
+                        system_prompt=reference_prompt(drafts, task.format),
+                        temperature=options.get("final_temperature", 0), max_tokens=max_tokens,
+                        seed=seed)
+    return Answer(parse_answer(raw, task.format), {"layers": stages})
+
+
+BUILTINS = {"single": single, "vote": vote, "mixed_vote": mixed_vote, "aggregate": aggregate, "layered_moa": layered_moa}
 
 
 def suggest(models, format):

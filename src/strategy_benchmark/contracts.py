@@ -34,7 +34,8 @@ class Score:
 
 class Runtime(Protocol):
     def infer(self, model: str, prompt: str, *, temperature: float = 0,
-              seed: int | None = None, max_tokens: int = 512) -> str | None: ...
+              seed: int | None = None, max_tokens: int = 512,
+              system_prompt: str | None = None) -> str | None: ...
     def function(self, code: str, payload=None, *, timeout_seconds: float = 30) -> Any: ...
 
 

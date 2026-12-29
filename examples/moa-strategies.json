@@ -1,0 +1,5 @@
+[
+  {"name": "qwen3b-single", "strategy": "single", "model": "qwen-3b", "max_tokens": 768, "temperature": 0, "seed": 42},
+  {"name": "mixed-moa-3x2", "strategy": "layered_moa", "models": ["qwen-0.5b", "smollm2-1.7b", "qwen-3b"], "aggregator": "qwen-3b", "layers": 3, "parallelism": 3, "max_tokens": 768, "temperature": 0.7, "final_temperature": 0, "seed": 42},
+  {"name": "self-moa-3x2", "strategy": "layered_moa", "models": ["qwen-3b", "qwen-3b", "qwen-3b"], "aggregator": "qwen-3b", "layers": 3, "parallelism": 3, "max_tokens": 768, "temperature": 0.7, "final_temperature": 0, "seed": 42}
+]
