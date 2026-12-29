@@ -2,27 +2,7 @@
 
 Compare how well different inference strategies answer the same prompt and how much time and compute each one uses.
 
-[Run the Hebrew invoice example →](experiments/invoice/README.md) · Setup, scoring and results from five strategies
-
-```mermaid
-flowchart LR
-    subgraph Experiment
-        P[Prompt]
-        K[Answer key]
-        S[Scorer]
-    end
-    subgraph Framework
-        A[Strategies]
-        M[Grid metering]
-        R[CSV report]
-    end
-    P --> A
-    A -->|Final answers| S
-    K --> S
-    A -->|Model calls| M
-    S -->|Scores| R
-    M -->|Usage| R
-```
+![The runner executes each strategy on the same prompt. The experiment scores final answers, and the framework combines scores and metered usage in a CSV report.](docs/framework.svg)
 
 ## What the framework does
 
@@ -47,3 +27,7 @@ def score(answer, expected):
 strategies = {"Small": single("qwen-0.5b"), "Large": single("qwen-3b")}
 run("Which day follows Thursday? Give one word.", "Friday", strategies, score)
 ```
+
+## Example
+
+The [Hebrew invoice experiment](experiments/invoice/README.md) compares five strategies on the same PDF. Follow the setup instructions to run it locally, see how the scorer checks 28 fields, and compare accuracy with token usage and CPU time.
