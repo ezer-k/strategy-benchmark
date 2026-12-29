@@ -1,0 +1,4 @@
+[
+  {"id": "weekday", "prompt": "Answer with just the name of the day that follows Thursday.", "expected": "Friday"},
+  {"id": "classify", "prompt": "Classify this ticket as billing or technical. Answer with one lowercase word. Ticket: The final bill shows a duplicate charge.", "expected": "billing"}
+]

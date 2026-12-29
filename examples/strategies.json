@@ -1,0 +1,6 @@
+[
+  {"name": "small-single", "strategy": "single", "model": "qwen-0.5b", "seed": 42},
+  {"name": "medium-single", "strategy": "single", "model": "smollm2-1.7b", "seed": 42},
+  {"name": "medium-vote-3", "strategy": "vote", "model": "smollm2-1.7b", "n": 3, "seed": 42},
+  {"name": "two-proposers", "strategy": "aggregate", "models": ["qwen-0.5b", "smollm2-1.7b"], "aggregator": "smollm2-1.7b", "seed": 42}
+]

@@ -1,0 +1,87 @@
+
+
+Loading model... |-\|/-\|/-\|/-\|/-\ 
+
+▄▄ ▄▄
+██ ██
+██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄
+██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██
+██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀
+                                    ██    ██
+                                    ▀▀    ▀▀
+
+build      : b12994-c3e91d61a
+model      : /home/hatch/workspace/arcora-prototype/models/qwen2.5-0.5b-instruct-q4_k_m.gguf
+ftype      : Q4_K - Medium
+modalities : text
+
+available commands:
+  /exit or Ctrl+C     stop or exit
+  /regen              regenerate the last response
+  /clear              clear the chat history
+  /read <file>        add a text file
+  /glob <pattern>     add text files using globbing pattern
+
+
+
+> Extract the fields from this invoice as a single JSON object with exactly these keys: supplier_name, supplier_company_id, supplier_city, supplier_phone, customer_name, customer_id, invoice_number, issue_date, due_date, payment_method, bank_name, bank_branch, bank_account, subtotal_ils, vat_rate_percent, vat_amount_ils, total_ils, order_number, delivery_by, delivery_contact_name, delivery_contact_phone, items (list of objects with sku, quantity, unit_price_ils, line_total_ils). Dates as YYYY-MM-D ... (truncated)
+```json
+{
+  "supplier_name": "Electro-Data",
+  "supplier_company_id": "12345678",
+  "supplier_city": "Tel Aviv",
+  "supplier_phone": "+03-5550142",
+  "customer_name": "Nevah Loi",
+  "customer_id": "C-10482",
+  "invoice_number": "INV-2026-8841",
+  "issue_date": "14/12/2026",
+  "due_date": "13/01/2027",
+  "payment_method": "e-mail",
+  "bank_name": "Electro-Data.example.co.il",
+  "bank_branch": "neva@electro-data.example.co.il",
+  "bank_account": "12345678",
+  "subtotal_ils": 51800,
+  "vat_rate_percent": 18,
+  "vat_amount_ils": 9324,
+  "total_ils": 61124,
+  "order_number": "PO-77821",
+  "delivery_by": "neva@electro-data.example.co.il",
+  "delivery_contact_name": "Nevah Loi",
+  "delivery_contact_phone": "+03-5550142",
+  "items": [
+    {
+      "sku": "D-760",
+      "quantity": 2,
+      "unit_price_ils": 18450,
+      "line_total_ils": 36900,
+      "subtotal_ils": 36900
+    },
+    {
+      "sku": "S-760",
+      "quantity": 8,
+      "unit_price_ils": 1275,
+      "line_total_ils": 10200,
+      "subtotal_ils": 10200
+    },
+    {
+      "sku": "S-100",
+      "quantity": 1,
+      "unit_price_ils": 2400,
+      "line_total_ils": 2400,
+      "subtotal_ils": 2400
+    },
+    {
+      "sku": "W-36M",
+      "quantity": 2,
+      "unit_price_ils": 1150,
+      "line_total_ils": 2300,
+      "subtotal_ils": 2300
+    }
+  ]
+}
+```
+
+[ Prompt: 86.3 t/s | Generation: 13.9 t/s ]
+
+
+Exiting...
