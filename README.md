@@ -50,6 +50,8 @@ The [Python contracts](src/strategy_benchmark/contracts.py) accept an importable
 
 ## Read the results
 
+See [the first live pilot](examples/first-live-pilot.md) for a measured example.
+
 Each run directory contains:
 
 | File | What it shows |
