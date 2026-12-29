@@ -70,7 +70,7 @@ class StrategyTests(unittest.TestCase):
     def test_summary_marks_incomplete_tokens(self):
         resources = {"failed_attempts": 1, "inference_without_token_usage": 1,
                      "tokens": 30, "cpu_seconds": 1., "startup_seconds": .5, "energy_wh_modeled": .01}
-        row = {"strategy": "s", "score": {"fraction": .5}, "error": None,
+        row = {"strategy": "s", "score": {"fraction": .5}, "error": None, "answer": None, "attempts": [],
                "resources": resources, "wall_seconds": 1.}
         self.assertIsNone(summarize([row])[0]["mean_tokens"])
         self.assertEqual(summarize([row])[0]["failed_attempts"], 1)

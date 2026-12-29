@@ -55,8 +55,11 @@ Each run directory contains:
 | File | What it shows |
 |---|---|
 | `report.md`, `summary.csv` | Score, score spread, latency and mean resource use per strategy |
-| `runs.csv`, `runs.jsonl` | Per-task scores, per-attempt status, event IDs and resource totals |
+| `runs.csv` | Per-task scores and resource totals |
+| `runs.jsonl` | Run details, individual attempt status and original ledger event IDs |
 | `plan.json` | Task hash, strategy and scorer fingerprints, pinned model hashes and repository revisions |
+
+Each task run has equal weight in the mean score. The default output cap is 512 tokens per call, and truncated calls are reported separately. Infrastructure failures keep their resource rows and return a nonzero CLI status after reports are written. An answer that runs successfully but fails scoring is an experimental outcome.
 
 Elapsed response time is measured separately from summed attempt durations. CPU and measured token counts come from both successful and failed terminal events. Missing token metrics are flagged and incomplete means are blank. Energy is modeled, and the per-attempt baseline can overlap when there is concurrent work. Pricing lives outside this experiment.
 

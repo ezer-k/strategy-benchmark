@@ -63,6 +63,9 @@ def summarize(runs):
         line = {"strategy": name, "runs": len(rows), "scored": len(scores),
                 "strategy_errors": sum(r["error"] is not None for r in rows),
                 "failed_attempts": sum(r["resources"]["failed_attempts"] for r in rows),
+                "invalid_answers": sum(r["answer"] is None for r in rows),
+                "truncated_attempts": sum(a.get("finish_reason") == "length"
+                                          for r in rows for a in r["attempts"]),
                 "runs_without_complete_token_metrics": sum(
                     r["resources"]["inference_without_token_usage"] > 0 for r in rows),
                 "mean_score": statistics.mean(scores) if scores else None,
@@ -121,21 +124,27 @@ def execute(db, store, customer, tasks, strategies, scorer_name, scorer,
                     except Exception as exc:
                         answer, error = Answer(None), f"{type(exc).__name__}: {exc}"
                     elapsed = time.perf_counter() - start
-                    score, score_error = None, None
-                    try:
-                        result = scorer(task, expected, answer.value)
-                        if not isinstance(result, Score):
-                            raise TypeError("Scorer must return Score")
-                        score = asdict(result) | {"fraction": result.fraction}
-                    except Exception as exc:
-                        score_error = f"{type(exc).__name__}: {exc}"
                     event_ids = runtime.tracked.event_ids
+                    usage = resources(db, event_ids)
+                    score, score_error = None, None
+                    no_answer_after_failure = answer.value is None and (
+                        usage["failed_attempts"] or usage["starts_without_terminal"])
+                    if error or no_answer_after_failure:
+                        score_error = "Unscored after an execution failure"
+                    else:
+                        try:
+                            result = scorer(task, expected, answer.value)
+                            if not isinstance(result, Score):
+                                raise TypeError("Scorer must return Score")
+                            score = asdict(result) | {"fraction": result.fraction}
+                        except Exception as exc:
+                            score_error = f"{type(exc).__name__}: {exc}"
                     row = {"run_id": run_id, "task": task.id, "strategy": name,
                            "repetition": repetition + 1, "settings": knobs,
                            "wall_seconds": round(elapsed, 6), "answer": answer.value,
                            "diagnostics": answer.diagnostics, "error": error,
                            "score": score, "score_error": score_error, "event_ids": event_ids,
-                           "attempts": runtime.attempts, "resources": resources(db, event_ids)}
+                           "attempts": runtime.attempts, "resources": usage}
                     log.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
                     log.flush()
                     runs.append(row)
@@ -157,9 +166,10 @@ def execute(db, store, customer, tasks, strategies, scorer_name, scorer,
         json.dumps({"plan": plan, "summary": summary}, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = ["# Strategy benchmark", "", f"Experiment `{experiment}`", "",
              "Energy is modeled. Request wall time includes orchestration and local model startup.",
-             "Unknown or incomplete token usage is shown as —.", "",
-             "| Strategy | Scored/runs | Mean score | Score SD | Mean wall s | Mean tokens | Mean CPU s | Mean modeled Wh |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|"]
+             "Mean score weights each task run equally. Unknown token usage is shown as —.",
+             "Failed calls and answers that could not be parsed remain in the report.", "",
+             "| Strategy | Scored/runs | Mean score | Score SD | Mean wall s | Mean tokens | Mean CPU s | Mean modeled Wh | Failed calls | Invalid answers | Truncated calls |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for row in summary:
         def show(key, fmt):
             return "—" if row[key] is None else format(row[key], fmt)
@@ -168,6 +178,7 @@ def execute(db, store, customer, tasks, strategies, scorer_name, scorer,
             label, f"{row['scored']}/{row['runs']}", show("mean_score", ".1%"),
             show("score_stdev", ".1%"), show("mean_wall_seconds", ".2f"),
             show("mean_tokens", ".0f"), show("mean_cpu_seconds", ".2f"),
-            show("mean_energy_wh_modeled", ".4f")]) + " |")
+            show("mean_energy_wh_modeled", ".4f"), str(row["failed_attempts"]),
+            str(row["invalid_answers"]), str(row["truncated_attempts"])]) + " |")
     (out / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return out, runs

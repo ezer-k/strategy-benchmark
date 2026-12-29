@@ -36,7 +36,7 @@ def main(argv=None):
     for command in ("suggest", "run"):
         p = sub.add_parser(command)
         p.add_argument("--tasks", type=Path, required=True)
-        p.add_argument("--models", nargs="+", default=["qwen-0.5b"])
+        p.add_argument("--models", nargs="+", help="Model names for suggestions or custom strategies")
     run = p
     run.add_argument("--strategies", type=Path, help="JSON strategy configurations")
     run.add_argument("--scorer", required=True, help="exact, fields, invoice-fields-v1, or module:callable")
@@ -51,7 +51,8 @@ def main(argv=None):
         tasks = read_tasks(args.tasks)
         formats = {task.format for task, _ in tasks}
         if args.command == "suggest" or args.strategies is None:
-            options = suggest(list(dict.fromkeys(args.models)), "json" if formats == {"json"} else "text")
+            requested = list(dict.fromkeys(args.models or ["qwen-0.5b"]))
+            options = suggest(requested, "json" if formats == {"json"} else "text")
         else:
             options = json.loads(args.strategies.read_text(encoding="utf-8"))
         if args.command == "suggest":
@@ -61,7 +62,7 @@ def main(argv=None):
             raise ValueError("Use benchmark or benchmark_<name> for the isolated schema")
         scorer = resolve(args.scorer, SCORERS)
         strategies = []
-        model_names = set(args.models)
+        model_names = set(args.models or [])
         labels = set()
         for spec in options:
             name, implementation = spec["name"], spec["strategy"]
@@ -85,7 +86,8 @@ def main(argv=None):
     except (OSError, ValueError, KeyError, TypeError, ImportError) as exc:
         cli.error(str(exc))
     print(out.resolve())
-    return int(any(r["error"] or r["score_error"] for r in rows))
+    return int(any(r["error"] or r["score_error"] or r["resources"]["failed_attempts"]
+                   or r["resources"]["starts_without_terminal"] for r in rows))
 
 
 if __name__ == "__main__":
