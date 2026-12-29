@@ -10,7 +10,15 @@ Can three small models extract more fields from [one Hebrew invoice](experiments
 
 ## One local run
 
-RESULTS
+| Strategy | Fields correct | Calls | Seconds | Tokens | CPU seconds |
+|---|---:|---:|---:|---:|---:|
+| Qwen 0.5B (truncated) | 6/28 | 1 | 49 | 1,594 | 92 |
+| SmolLM2 1.7B | 6/28 | 1 | 124 | 1,778 | 234 |
+| Qwen 3B | 14/28 | 1 | 90 | 1,219 | 174 |
+| Mixed-MoA | 14/28 | 7 | 1,372 | 14,473 | 2,713 |
+| Self-MoA | **17/28** | 7 | 1,683 | 13,460 | 3,328 |
+
+Self-MoA gained three fields over Qwen 3B alone by formatting both dates correctly and including the model number in the product description. **Every strategy missed the ₪239 total.** This is one example on two CPUs, including model startup and shutdown. Tokens include input and output.
 
 Both [Mixture of Agents](https://www.together.ai/blog/together-moa) strategies use two parallel rounds of three drafts. Each model sees the invoice and all drafts from the previous round. Qwen 3B synthesizes the final answer. Mixed uses all three models per round. Self samples Qwen 3B three times with different seeds.
 
