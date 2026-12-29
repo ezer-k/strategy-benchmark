@@ -5,7 +5,7 @@ import unittest
 from contextlib import nullcontext, redirect_stdout
 from unittest.mock import Mock, patch
 
-from experiments import invoice
+from experiments.invoice import invoice
 from strategy_benchmark.metering import Inference
 from strategy_benchmark.strategies import layered_moa
 
@@ -68,6 +68,7 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(len({i for r in rows for i in r["event_ids"].split()}), 17)
         for call in executor.query.call_args_list:
             self.assertTrue(call.kwargs["json_output"])
+            self.assertEqual(call.kwargs["timeout_seconds"], 1800)
             self.assertEqual(call.kwargs["max_tokens"], 768)
             self.assertEqual(call.args[1], "question")
 

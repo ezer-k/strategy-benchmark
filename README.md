@@ -2,7 +2,7 @@
 
 Compare how well different inference strategies answer the same prompt and how much time and compute each one uses.
 
-[Run the Hebrew invoice example →](experiments/README.md) · Setup, scoring and results from five strategies
+[Run the Hebrew invoice example →](experiments/invoice/README.md) · Setup, scoring and results from five strategies
 
 ```mermaid
 flowchart LR

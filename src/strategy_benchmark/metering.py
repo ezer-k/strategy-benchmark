@@ -33,7 +33,7 @@ class Inference:
         event = self.executor.query(
             self.customer, prompt, model=model, system_prompt=system_prompt,
             temperature=temperature, seed=seed, max_tokens=768, context_size=8192,
-            json_output=self.json_output)
+            json_output=self.json_output, timeout_seconds=1800)
         self.events.append(event)
         if event["type"] != "inference.completed":
             raise RuntimeError(f"{model} ({event['id']}): {event['data'].get('error')}")

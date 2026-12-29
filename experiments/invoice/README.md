@@ -2,9 +2,9 @@
 
 Can three small models working together extract more fields from [one invoice](invoice.pdf) than the best model alone?
 
-[The experiment](invoice.py) extracts the PDF text once and appends it to the [instructions](prompt.txt). The [benchmark framework](../README.md) runs five strategies on that same prompt. Only the scorer sees the [28 expected values](expected.json).
+[The experiment](invoice.py) extracts the PDF text once and appends it to the [instructions](prompt.txt). The [benchmark framework](../../README.md) runs five strategies on that same prompt. Only the scorer sees the [28 expected values](expected.json).
 
-![Three single models and two layered strategies make 17 metered calls on one invoice.](../docs/benchmark.svg)
+![Three single models and two layered strategies make 17 metered calls on one invoice.](benchmark.svg)
 
 ## One run on Ubuntu
 
@@ -28,18 +28,17 @@ Each correct field earns one point. Item order and date formats matter. Extra fi
 
 ## Run locally
 
-Requires Python 3.14+, Poppler (`pdftotext`) and [PostgreSQL](https://github.com/ezer-k/grid-cloud-metering-prototype#setup) with schema creation privileges. From the repo root, install Grid with the [JSON mode and timeout patch](../grid.patch).
+Requires Python 3.14+, Poppler (`pdftotext`) and [PostgreSQL](https://github.com/ezer-k/grid-cloud-metering-prototype#setup) with schema creation privileges. Run these commands from the repository root.
 
 ```sh
 git clone https://github.com/ezer-k/grid-cloud-metering-prototype.git .metering
-git -C .metering checkout 98bf0503393866074fd50c0ba08ae7fdf8018d06
-git -C .metering apply ../grid.patch
+git -C .metering checkout 01b6665bae42067431ec33deb32dfeaad8cc09f6
 python3.14 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e .metering -e .
 bash .metering/scripts/download.sh qwen-0.5b smollm2-1.7b qwen-3b
 export DATABASE_URL=postgresql://grid:grid-dev-only@127.0.0.1:15432/grid
-python -u experiments/invoice.py > results.csv
+python -u experiments/invoice/invoice.py > results.csv
 ```
 
 The CSV includes the raw answers and PostgreSQL event IDs. Run `python -m unittest discover -s tests` without models or a database.
