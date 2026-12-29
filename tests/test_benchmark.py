@@ -4,7 +4,7 @@ from pathlib import Path
 from strategy_benchmark.contracts import Task
 from strategy_benchmark.runner import read_tasks, summarize
 from strategy_benchmark.scoring import invoice, nested_fields, parse_answer
-from strategy_benchmark.strategies import aggregate, majority, suggest, vote
+from strategy_benchmark.strategies import aggregate, layered_moa, majority, suggest, vote
 
 
 class FakeRuntime:
@@ -40,6 +40,40 @@ class StrategyTests(unittest.TestCase):
         self.assertEqual(result.diagnostics["invalid_proposals"], 1)
         self.assertEqual([call[0] for call in rt.calls], ["a", "b", "c"])
         self.assertIn("a is likely 2", rt.calls[-1][1])
+
+    def test_layered_moa_uses_an_unchanged_user_prompt_and_previous_layer_only(self):
+        class LayerRuntime:
+            def __init__(self):
+                self.calls = {}
+
+            def infer(self, model, prompt, **kwargs):
+                self.calls[kwargs["seed"]] = (model, prompt, kwargs)
+                return '{"answer": "' + str(kwargs["seed"]) + '"}'
+
+        rt = LayerRuntime()
+        result = layered_moa(self.task, rt, {
+            "models": ["low", "high"], "aggregator": "high", "seed": 42, "layers": 3})
+        self.assertEqual(result.value, {"answer": "42"})
+        self.assertEqual(len(rt.calls), 5)
+        self.assertTrue(all(call[1] == self.task.prompt for call in rt.calls.values()))
+        self.assertIsNone(rt.calls[43][2]["system_prompt"])
+        self.assertIsNone(rt.calls[44][2]["system_prompt"])
+        for seed in (45, 46):
+            prompt = rt.calls[seed][2]["system_prompt"]
+            self.assertIn('Draft 1:\n{"answer": "43"}', prompt)
+            self.assertIn('Draft 2:\n{"answer": "44"}', prompt)
+        final = rt.calls[42][2]["system_prompt"]
+        self.assertIn('{"answer": "45"}', final)
+        self.assertIn('{"answer": "46"}', final)
+        self.assertNotIn('{"answer": "43"}', final)
+        self.assertEqual(rt.calls[42][2]["temperature"], 0)
+
+    def test_failed_layer_does_not_call_final_aggregator(self):
+        rt = FakeRuntime([None, None])
+        result = layered_moa(self.task, rt, {
+            "models": ["a", "b"], "aggregator": "c", "parallelism": 1})
+        self.assertIsNone(result.value)
+        self.assertEqual([c[0] for c in rt.calls], ["a", "b"])
 
     def test_vote_varies_seeds(self):
         rt = FakeRuntime(['{"a":1}', '{"a":1}', '{"a":2}'])
