@@ -1,8 +1,24 @@
 # What’s today’s Hebrew date?
 
-Can a model write a working Python function for today’s Hebrew date? Does combining drafts help?
+Can several drafts of a Python function improve on a single answer? The [prompt](prompt.txt) asks for today’s Hebrew date or the Hebrew equivalent of a supplied date. The caller tells the function whether sunset has passed.
 
-The [prompt](prompt.txt) lets the model use PyLuach for conversion. The caller supplies the sunset flag so the function needs no coordinates or network. Each of the three single models, Mixed-MoA and Self-MoA gets the same task.
+![Checks passed out of eight. The best single model scored 1, Mixed-MoA scored 4 and Self-MoA scored 8. One Self-MoA draft already passed every check.](benchmark.svg)
+
+## Results on one task
+
+| Strategy | Checks passed | Calls | Seconds | Tokens | CPU seconds |
+|---|---:|---:|---:|---:|---:|
+| Qwen 0.5B | 0/8 | 1 | 15 | 414 | 21 |
+| SmolLM2 1.7B (truncated) | 0/8 | 1 | 123 | 1,005 | 204 |
+| Qwen 3B | 1/8 | 1 | 40 | 321 | 55 |
+| Mixed-MoA | 4/8 | 7 | 401 | 5,488 | 736 |
+| Self-MoA | **8/8** | 7 | 888 | 3,847 | 1,751 |
+
+**One of the first three Self-MoA drafts already passed all eight checks.** The final answer kept the working solution. This example leaves open how much the review rounds added beyond sampling Qwen 3B several times.
+
+Mixed-MoA handled supplied dates before sunset but failed when called without a date or after sunset. It used more tokens than Self-MoA yet consumed less than half the CPU time.
+
+The single-model pilot and the two [MoA strategies](../../src/strategy_benchmark/strategies.py) used the same prompt. Each MoA model reviews all three drafts, then Qwen 3B combines the three revisions. We scored intermediate answers separately using the metering logs. The models never saw the scores.
 
 ## Scoring
 
@@ -20,7 +36,3 @@ python -u experiments/hebrew_date/benchmark.py > results.csv
 ```
 
 Each answer runs in a fresh non-root container with no network or host mounts, a read-only filesystem, 128 MiB of memory and a three-second execution limit. Use a disposable machine for untrusted code. The CSV times cover inference and exclude grading.
-
-## Single-model pilot
-
-On one run with the linked prompt, Qwen 3B passed **1/8**. It always converted today, even when given another date or asked for the date after sunset. Qwen 0.5B and SmolLM2 1.7B both scored **0/8**. SmolLM2 reached the 768-token limit. The two MoA strategies have yet to be tested on this task.
